@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkyOps Agentic AI notes</title>
+<meta name="claude:search" content="Handwritten-style study notes on a ruled notebook that explain how an agentic AI drone-operations assistant was built step by step: LLM calls, tool calling, the agent loop, LangGraph, RAG, memory, vision models, multi-agent teams, human approval and FastAPI. Each page has hand-drawn diagrams, highlighted key ideas, bugs and lessons, and an interview cheat sheet. Printable revision notebook, like a student's class notes.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Kalam:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a friendly senior's revision notebook, simple English, calm and clear.
+   IDEA: a real ruled exam notebook with blue ink, red pen corrections, yellow highlighter.
+   PICTURE: hand-drawn wobbly diagrams on every page (loops, graphs, pipelines).
+   COLOUR+TYPE: paper white, blue-black ink, red pen, yellow highlight; Caveat titles, Kalam body.
+   LAYOUT: one sheet per topic, margin line, A4 page breaks for printing. */
+:root{color-scheme:light dark;--desk:light-dark(#d9d4c7,#121417);--paper:light-dark(#fdfcf7,#1d2126);--rule:light-dark(#c9dbef,#2c3a4a);--margin:light-dark(#e79b9b,#6b3434);--ink:light-dark(#1d2f6f,#cfdcff);--pen:light-dark(#c62828,#ff8a80);--grn:light-dark(#1b7a3a,#8ee3a7);--hl:light-dark(#fff27a,#6d6420);--soft:light-dark(#5b6478,#9aa6bd)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--desk);color:var(--ink);font:300 17px/32px Kalam,"Comic Sans MS",cursive;overflow-x:clip}
+h1,h2,h3{font-family:Caveat,cursive;font-weight:700;margin:0;line-height:1.05;text-wrap:balance}
+.hl{background:linear-gradient(transparent 35%,var(--hl) 35%,var(--hl) 90%,transparent 90%);padding:0 3px}
+.red{color:var(--pen)}.grn{color:var(--grn)}b,strong{font-weight:700}
+code{font-family:Kalam,cursive;font-weight:700;color:var(--pen);overflow-wrap:anywhere}
+svg text{font-family:Caveat,cursive}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<filter id="w"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></marker>
+</defs></svg>
+
+<style>
+nav.scroll{display:flex;gap:6px;padding:10px max(4vw,12px);background:var(--paper);border-bottom:2px dashed var(--rule);white-space:nowrap;font-family:Caveat,cursive;font-size:20px}
+nav a{color:var(--ink);text-decoration:none;padding:2px 10px;border-radius:14px;border:1.5px solid var(--rule)}
+nav a:hover,nav a:focus-visible{background:var(--hl);outline:none}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.page{max-width:880px;margin:28px auto;background:var(--paper);background-image:repeating-linear-gradient(transparent 0 31px,var(--rule) 31px 32px);background-position:0 8px;padding:40px clamp(16px,4vw,48px) 40px clamp(56px,9vw,96px);position:relative;box-shadow:0 2px 0 rgba(0,0,0,.06),0 12px 30px rgba(0,0,0,.12)}
+.page::before{content:"";position:absolute;top:0;bottom:0;left:clamp(40px,7vw,72px);border-left:2px solid var(--margin)}
+.page h2{font-size:clamp(34px,5vw,46px);color:var(--pen);margin-bottom:4px}
+.page h3{font-size:28px;margin-top:22px}
+.pno{position:absolute;top:14px;right:22px;font-family:Caveat;font-size:20px;color:var(--soft)}
+.page p{margin:0 0 0}.page ul,.page ol{margin:0;padding-left:26px}
+.box{border:2px solid var(--ink);border-radius:14px 6px 16px 8px;padding:6px 16px;margin:16px 0;transform:rotate(-.4deg)}
+.box.r{border-color:var(--pen)}.box.g{border-color:var(--grn)}
+.tag{font-family:Caveat;font-size:22px;font-weight:700}
+.dia{display:block;width:100%;height:auto;margin:10px 0;color:var(--ink)}
+.dia .k{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:url(#w)}
+.dia .rk{stroke:var(--pen)}.dia .gk{stroke:var(--grn)}
+.dia text{fill:currentColor;font-size:22px}.dia .rt{fill:var(--pen)}.dia .gt{fill:var(--grn)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 28px}
+table.nt{border-collapse:collapse;width:100%;margin:10px 0;font-size:16px;line-height:26px}
+.nt th{font-family:Caveat;font-size:22px;text-align:left;border-bottom:2px solid var(--ink);padding:2px 8px}
+.nt td{border-bottom:1px dashed var(--soft);padding:3px 8px;vertical-align:top}
+.star::before{content:"★ ";color:var(--pen)}
+.say{font-family:Caveat;font-size:23px;line-height:30px;color:var(--grn);border-left:3px solid var(--grn);padding-left:12px;margin:12px 0}
+.cover{text-align:center;padding-top:70px;padding-bottom:70px}
+.cover h1{font-size:clamp(46px,9vw,84px);color:var(--ink)}
+.cover .sub{font-family:Caveat;font-size:28px;color:var(--pen)}
+@media(max-width:600px){body{font-size:16px}.page{padding-left:46px}.page::before{left:32px}table.nt{font-size:14px}}
+@media print{body{background:#fff}nav{display:none}.page{box-shadow:none;margin:0 auto;page-break-after:always;max-width:none}@page{size:A4;margin:10mm}}
+</style>
+<nav class="scroll" aria-label="Sections">
+<a href="#big">Big picture</a><a href="#p0">0 LLM call</a><a href="#p1">1 Tools</a><a href="#p2">2 Loop</a><a href="#p3">3 LangGraph</a><a href="#p4">4 RAG</a><a href="#p5">5 Memory</a><a href="#p6">6 Vision</a><a href="#p7">7 Team</a><a href="#p8">8 Approval + API</a><a href="#bugs">Bugs</a><a href="#cheat">Cheat sheet</a><a href="#plan">Hackathon plan</a>
+</nav>
+
+<!-- COVER -->
+<section class="page cover">
+<svg class="dia" viewBox="0 0 520 230" style="max-width:520px;margin:0 auto" role="img" aria-label="A drone drawn by hand">
+<g class="k"><ellipse cx="260" cy="120" rx="70" ry="30"/><line x1="200" y1="105" x2="110" y2="70"/><line x1="320" y1="105" x2="410" y2="70"/><line x1="200" y1="135" x2="110" y2="170"/><line x1="320" y1="135" x2="410" y2="170"/>
+<ellipse cx="110" cy="70" rx="55" ry="9"/><ellipse cx="410" cy="70" rx="55" ry="9"/><ellipse cx="110" cy="170" rx="55" ry="9"/><ellipse cx="410" cy="170" rx="55" ry="9"/>
+<circle cx="260" cy="152" r="12" class="rk"/><path d="M248 165 L215 215 M272 165 L305 215" class="rk" stroke-dasharray="5 6"/></g>
+<text x="232" y="127">AI</text></svg>
+<h1>SkyOps Copilot</h1>
+<p class="sub">my Agentic AI notes · FlytBase hackathon prep</p>
+<p style="margin-top:18px">Phase 0 → Phase 8, in simple words.<br>What we built, <span class="hl">why</span>, and the mistakes we fixed.</p>
+<p class="red" style="font-family:Caveat;font-size:24px;margin-top:20px">Read one page a day = revise in 10 minutes ✓</p>
+</section>
+
+<!-- BIG PICTURE -->
+<section class="page" id="big"><span class="pno">p. 1</span>
+<h2>The big picture</h2>
+<p>An LLM alone can only <b>write text</b>. An <span class="hl">agent</span> is an LLM that can <b>do things</b>.</p>
+<div class="box"><span class="tag">Formula to remember:</span><br><b>Agent = LLM (brain) + Tools (hands) + Loop (keeps going) + Memory + Knowledge (RAG)</b></div>
+<svg class="dia" viewBox="0 0 760 300" role="img" aria-label="Agent diagram: LLM in the middle with tools, memory, RAG and loop around it">
+<g class="k"><rect x="300" y="110" width="160" height="80" rx="20"/>
+<rect x="40" y="30" width="170" height="60" rx="14"/><rect x="550" y="30" width="170" height="60" rx="14"/>
+<rect x="40" y="210" width="170" height="60" rx="14"/><rect x="550" y="210" width="170" height="60" rx="14"/>
+<line x1="210" y1="65" x2="300" y2="125" marker-end="url(#ar)"/><line x1="550" y1="65" x2="460" y2="125" marker-end="url(#ar)"/>
+<line x1="210" y1="240" x2="300" y2="175" marker-end="url(#ar)"/><line x1="550" y1="240" x2="460" y2="175" marker-end="url(#ar)"/>
+<path class="rk" d="M380 110 C 380 20, 470 10, 470 60"/></g>
+<text x="343" y="157">LLM 🧠</text><text x="70" y="68">Tools 🔧</text><text x="580" y="68">RAG 📚</text><text x="65" y="248">Memory 🗂️</text><text x="575" y="248">Guardrails 🛡️</text>
+<text x="400" y="28" class="rt">loop: think → act → observe</text></svg>
+<h3>Our project in one line</h3>
+<p>Operator types <i>"Inspect Site A"</i> → a <b>team of AI agents</b> picks a drone, checks safety rules, waits for a <b>human OK</b>, creates the mission, looks at <b>drone photos</b>, and writes a report.</p>
+<p class="red">→ This covers almost every line of the FlytBase JD.</p>
+</section>
+
+<!-- PHASE 0 -->
+<section class="page" id="p0"><span class="pno">p. 2</span>
+<h2>Phase 0 · Talking to the LLM</h2>
+<h3>Messages = the whole conversation</h3>
+<p>The LLM has <span class="hl">no memory</span>. Every call, we send the full list again.</p>
+<table class="nt"><tr><th>role</th><th>meaning</th></tr>
+<tr><td><code>system</code></td><td>rules + personality ("you are a drone assistant")</td></tr>
+<tr><td><code>user</code></td><td>what the human says</td></tr>
+<tr><td><code>assistant</code></td><td>what the LLM said before</td></tr>
+<tr><td><code>tool</code></td><td>result of a function we ran</td></tr></table>
+<p><b>temperature</b>: 0 = same answer every time (agents, JSON) · 0.7 = creative.</p>
+<h3>Structured output (super important)</h3>
+<svg class="dia" viewBox="0 0 760 150" role="img" aria-label="Messy text goes to LLM, JSON comes out, Pydantic validates, if wrong the error goes back">
+<g class="k"><rect x="10" y="40" width="150" height="60" rx="12"/><rect x="220" y="40" width="120" height="60" rx="12"/><rect x="400" y="40" width="150" height="60" rx="12"/><rect x="610" y="40" width="140" height="60" rx="12"/>
+<line x1="160" y1="70" x2="218" y2="70" marker-end="url(#ar)"/><line x1="340" y1="70" x2="398" y2="70" marker-end="url(#ar)"/><line x1="550" y1="70" x2="608" y2="70" marker-end="url(#ar)"/>
+<path class="rk" d="M475 100 C 475 145, 280 145, 280 102" marker-end="url(#ar)"/></g>
+<text x="25" y="78">messy text</text><text x="255" y="78">LLM</text><text x="415" y="78">Pydantic ✓?</text><text x="630" y="78">clean JSON</text>
+<text x="300" y="140" class="rt">wrong? send the error back, retry (max 3)</text></svg>
+<ul><li><code>Literal["inspection","patrol",...]</code> → LLM <b>cannot invent</b> new values</li>
+<li>Treat LLM output like <span class="hl">untrusted user input</span> → always validate</li>
+<li><code>max_retries</code> → never loop forever, never waste money</li></ul>
+<p class="say">"I never trust raw LLM output. I validate it with Pydantic, feed errors back for self-correction, and cap the retries."</p>
+</section>
+
+<!-- PHASE 1 -->
+<section class="page" id="p1"><span class="pno">p. 3</span>
+<h2>Phase 1 · Tool calling</h2>
+<p>LLM = <b>manager</b>. Tools = <b>workers</b>. The manager only <span class="hl">asks</span>, our code <span class="hl">does</span>.</p>
+<svg class="dia" viewBox="0 0 760 200" role="img" aria-label="LLM asks to call get_weather, our code runs it, result goes back, LLM answers">
+<g class="k"><rect x="20" y="60" width="140" height="70" rx="14"/><rect x="300" y="20" width="200" height="60" rx="14"/><rect x="300" y="120" width="200" height="60" rx="14"/><rect x="620" y="60" width="120" height="70" rx="14"/>
+<line x1="160" y1="80" x2="298" y2="50" marker-end="url(#ar)"/><line x1="400" y1="80" x2="400" y2="118" marker-end="url(#ar)"/><line x1="300" y1="150" x2="162" y2="115" marker-end="url(#ar)"/><line x1="160" y1="88" x2="618" y2="88" class="gk" stroke-dasharray="6 7" marker-end="url(#ar)"/></g>
+<text x="60" y="102">LLM</text><text x="315" y="57">"call get_weather(B)"</text><text x="320" y="157">our code runs it</text><text x="636" y="102">answer</text>
+<text x="175" y="45" class="rt">1 ask</text><text x="412" y="116" class="rt">2 run</text><text x="185" y="175" class="rt">3 result back</text></svg>
+<h3>Every tool has 3 parts</h3>
+<ol><li><b>The function</b> – real Python (<code>get_weather(site)</code>)</li>
+<li><b>The schema</b> – the "menu card" the LLM reads: name, <span class="hl">description</span>, inputs</li>
+<li><b>The registry</b> – name → function, plus a safe <code>run_tool()</code></li></ol>
+<div class="box r"><span class="tag red">Remember</span><br>• The LLM picks tools <b>only by reading descriptions</b> → write them well.<br>• <code>run_tool</code> never crashes: errors go back <b>as text</b>, so the LLM can fix itself.<br>• LLM may ask for several tools at once → loop over <code>tool_calls</code>, match results by <code>tool_call_id</code>.</div>
+<p class="say">"The LLM only decides which tool and which inputs. My code runs it safely, so the LLM never touches the real system directly."</p>
+</section>
+
+<!-- PHASE 2 -->
+<section class="page" id="p2"><span class="pno">p. 4</span>
+<h2>Phase 2 · The agent loop (ReAct)</h2>
+<p>Real jobs need <b>many steps</b>, and step 3 depends on step 2's result. So → <span class="hl">a loop</span>.</p>
+<svg class="dia" viewBox="0 0 760 230" role="img" aria-label="ReAct circle: think, act, observe, repeat until final answer or step limit">
+<g class="k"><circle cx="380" cy="115" r="85"/><path d="M380 30 A85 85 0 0 1 462 135" marker-end="url(#ar)"/><path d="M455 160 A85 85 0 0 1 305 160" marker-end="url(#ar)"/><path d="M298 135 A85 85 0 0 1 375 30" marker-end="url(#ar)"/>
+<line x1="470" y1="115" x2="640" y2="115" class="gk" marker-end="url(#ar)"/></g>
+<text x="350" y="22">💭 THINK</text><text x="475" y="185">🔧 ACT</text><text x="200" y="185">👀 OBSERVE</text>
+<text x="350" y="122" class="rt">repeat</text><text x="560" y="100" class="gt">no more</text><text x="560" y="145" class="gt">tool calls → done</text></svg>
+<div class="two"><div>
+<h3>Stop rules</h3>
+<ul><li>LLM gives answer with <b>no tool calls</b> → done</li><li><code>MAX_STEPS = 8</code> → safety stop</li></ul></div><div>
+<h3>Two kinds of tools</h3>
+<ul><li><span class="grn">Info tools</span> only read (weather) – safe</li><li><span class="red">Action tools</span> change the world (create_mission) – risky</li></ul></div></div>
+<div class="box r"><span class="tag red">Guardrail in code</span><br><code>create_mission</code> re-checks battery, wind, rain, no-fly zone <b>in Python</b>. Even if the LLM says "safe", the code can refuse. = <span class="hl">defence in depth</span></div>
+<p><b>Retries:</b> only for temporary errors (429 too many requests, network, 5xx). A 400 is <i>our</i> bug → retry won't help.</p>
+<p class="say">"An agent is an LLM in a loop: think, call a tool, observe, repeat. I cap the steps and re-check safety inside action tools."</p>
+</section>
+
+<!-- PHASE 3 -->
+<section class="page" id="p3"><span class="pno">p. 5</span>
+<h2>Phase 3 · LangGraph</h2>
+<p>Same loop, drawn as a <b>flowchart</b>. Easy to add new boxes later (safety agent, approval…).</p>
+<table class="nt"><tr><th>word</th><th>simple meaning</th></tr>
+<tr><td>State</td><td>shared notebook all steps read + write (messages, steps)</td></tr>
+<tr><td>Node</td><td>one step = a normal Python function</td></tr>
+<tr><td>Edge</td><td>arrow: after this, go there</td></tr>
+<tr><td>Conditional edge</td><td>arrow with a decision (tools? → tools : END)</td></tr>
+<tr><td>Reducer</td><td><code>Annotated[list, operator.add]</code> = <span class="hl">append</span>, don't replace</td></tr></table>
+<svg class="dia" viewBox="0 0 760 170" role="img" aria-label="Graph: start to agent, agent to tools or nudge or end, tools back to agent">
+<g class="k"><rect x="20" y="65" width="90" height="44" rx="20"/><rect x="190" y="60" width="120" height="54" rx="12"/><rect x="420" y="10" width="120" height="50" rx="12"/><rect x="420" y="110" width="120" height="50" rx="12" class="rk"/><rect x="640" y="65" width="100" height="44" rx="20"/>
+<line x1="110" y1="87" x2="188" y2="87" marker-end="url(#ar)"/><line x1="310" y1="75" x2="418" y2="40" marker-end="url(#ar)"/><path d="M420 50 C 360 70, 340 80, 312 85" marker-end="url(#ar)" class="gk"/>
+<line x1="310" y1="100" x2="418" y2="132" marker-end="url(#ar)" class="rk"/><line x1="310" y1="90" x2="638" y2="88" marker-end="url(#ar)" stroke-dasharray="5 6"/></g>
+<text x="35" y="94">START</text><text x="215" y="94">agent</text><text x="452" y="42">tools</text><text x="445" y="142" class="rt">nudge</text><text x="662" y="94">END</text></svg>
+<ul><li><b>Nudge node</b>: small models sometimes stop after only a plan → we push them to act (once).</li>
+<li>Gotcha: the <b>type hint</b> on a node decides which state fields it gets (<code>KeyError: turn_start</code> bug!)</li>
+<li><b>LangSmith</b> = CCTV for agents: every LLM call, tool, time and tokens</li>
+<li>We kept our own <code>call_llm()</code> → LangGraph for <b>flow</b> only (Gemini thought signatures stay safe)</li></ul>
+<p class="say">"LangGraph gives explicit state, clear routing and easy extension. New behaviour = one new node + one arrow."</p>
+</section>
+
+<!-- PHASE 4 -->
+<section class="page" id="p4"><span class="pno">p. 6</span>
+<h2>Phase 4 · RAG</h2>
+<p>Open-book exam: don't memorise the SOP manual, <span class="hl">look up the right page</span>.</p>
+<svg class="dia" viewBox="0 0 760 170" role="img" aria-label="RAG pipeline: chunk, embed, store, search, give to LLM">
+<g class="k"><rect x="10" y="20" width="120" height="50" rx="10"/><rect x="160" y="20" width="120" height="50" rx="10"/><rect x="310" y="20" width="140" height="50" rx="10"/><rect x="310" y="110" width="140" height="50" rx="10"/><rect x="500" y="110" width="120" height="50" rx="10"/><rect x="160" y="110" width="120" height="50" rx="10"/>
+<line x1="130" y1="45" x2="158" y2="45" marker-end="url(#ar)"/><line x1="280" y1="45" x2="308" y2="45" marker-end="url(#ar)"/><line x1="380" y1="70" x2="380" y2="108" marker-end="url(#ar)"/><line x1="280" y1="135" x2="308" y2="135" marker-end="url(#ar)"/><line x1="450" y1="135" x2="498" y2="135" marker-end="url(#ar)"/></g>
+<text x="30" y="52">1 chunk</text><text x="180" y="52">2 embed</text><text x="322" y="52">3 vector DB</text><text x="175" y="142">question</text><text x="335" y="142">4 search</text><text x="520" y="142">5 LLM</text>
+<text x="640" y="142" class="rt">+ cite</text></svg>
+<ul><li><b>Chunk</b> by section (one rule = one chunk) · <b>Embed</b> = text → numbers that keep <i>meaning</i> (MiniLM) · <b>Store</b> in Chroma (prod: Milvus / Pinecone)</li>
+<li><b>Agentic RAG</b>: search is a <i>tool</i> → the agent decides when + what to search</li>
+<li>Metadata <code>source</code> → agent cites <code>weather_policy.md</code></li></ul>
+<div class="box r"><span class="tag red">Our real failure!</span><br>Agent searched <i>"survey battery rules Site B drone incident"</i> (4 topics in 1). Weather rule not in top 3 → it <b>wrongly created</b> a survey in 18 km/h wind (limit 15).<br><b>Lesson: the LLM only knows what retrieval gives it.</b></div>
+<p><b>Fix in 3 layers:</b> ① one focused search per topic, k=4 ② <span class="hl">policy as code</span> (MISSION_LIMITS table inside create_mission) ③ <b>eval test</b> that checks result <i>and</i> behaviour (did it check weather? search SOP? explain?).</p>
+<p class="say">"Safety-critical limits never depend on retrieval being perfect: RAG guides, code enforces, tests prove it."</p>
+</section>
+
+<!-- PHASE 5 -->
+<section class="page" id="p5"><span class="pno">p. 7</span>
+<h2>Phase 5 · Memory</h2>
+<div class="two"><div class="box">
+<span class="tag">Short-term</span><br>remembers <b>this chat</b><br>= LangGraph <b>checkpointer</b> + <code>thread_id</code><br><i>"Now do the same at Site B"</i> ✓</div>
+<div class="box g"><span class="tag grn">Long-term</span><br>remembers <b>across chats + restarts</b><br>= SQLite file: missions + notes<br><i>"What did we run yesterday?"</i> ✓</div></div>
+<svg class="dia" viewBox="0 0 760 150" role="img" aria-label="Thread one and thread two share the long-term database">
+<g class="k"><rect x="20" y="20" width="200" height="50" rx="12"/><rect x="20" y="85" width="200" height="50" rx="12"/><path d="M520 30 h180 v100 h-180 z"/><ellipse cx="610" cy="30" rx="90" ry="14"/>
+<line x1="220" y1="45" x2="518" y2="70" marker-end="url(#ar)"/><line x1="220" y1="110" x2="518" y2="95" marker-end="url(#ar)"/></g>
+<text x="40" y="52">thread operator-1</text><text x="40" y="117">thread operator-2</text><text x="555" y="90">skyops_memory.db</text></svg>
+<ul><li><span class="hl">Logging is done by code</span>, not the LLM → complete audit trail (drones need this!)</li>
+<li>Agent saves preferences with <code>remember_note</code> → notes go into the <b>system prompt</b> of every new chat</li>
+<li>Prod: PostgresSaver + Postgres. Many notes → put them in the vector DB and retrieve</li></ul>
+<p class="say">"Short-term memory is the checkpointer per thread. Long-term memory is a database the agent reads and writes through tools."</p>
+</section>
+
+<!-- PHASE 6 -->
+<section class="page" id="p6"><span class="pno">p. 8</span>
+<h2>Phase 6 · Vision (VLM)</h2>
+<p>VLM = LLM that can <b>see</b>. Send <b>image (base64) + question</b> in the same chat API.</p>
+<svg class="dia" viewBox="0 0 760 170" role="img" aria-label="Solar panel image with crack goes to VLM, JSON report comes out, code decides human review">
+<g class="k"><rect x="20" y="30" width="170" height="110" rx="6"/><line x1="20" y1="85" x2="190" y2="85"/><line x1="77" y1="30" x2="77" y2="140"/><line x1="134" y1="30" x2="134" y2="140"/>
+<path class="rk" d="M140 40 L160 70 L150 80 L175 95"/><circle cx="100" cy="115" r="10" class="rk"/>
+<rect x="260" y="55" width="110" height="60" rx="14"/><rect x="440" y="30" width="170" height="110" rx="10"/>
+<line x1="190" y1="85" x2="258" y2="85" marker-end="url(#ar)"/><line x1="370" y1="85" x2="438" y2="85" marker-end="url(#ar)"/><line x1="610" y1="85" x2="660" y2="85" marker-end="url(#ar)" class="gk"/></g>
+<text x="290" y="92">VLM</text><text x="455" y="60">findings[]</text><text x="455" y="90">severity</text><text x="455" y="120">confidence</text><text x="665" y="80" class="gt">human</text><text x="665" y="105" class="gt">review?</text></svg>
+<ul><li>Output forced into a <b>Pydantic report</b> (type, location, severity, confidence)</li>
+<li>Test with a <b>clean image</b> too → checks the VLM doesn't invent defects</li>
+<li>Vision is a <b>tool</b>: <code>list_inspection_images</code> + <code>analyze_drone_image</code></li></ul>
+<div class="box r"><span class="tag red">Safety rule in code</span><br>severity = high <b>OR</b> confidence &lt; 0.7 → <code>needs_human_review = True</code> (even if the VLM said False)</div>
+<p>Our result: crack row 2 panel 4 ✓, hot spot row 3 panel 3 ✓, person inside fence ✓, clean image = no findings ✓</p>
+<p class="say">"In production I'd measure the VLM on a labelled test set and maybe use a fast detector like YOLO, with the VLM explaining the findings."</p>
+</section>
+
+<!-- PHASE 7 -->
+<section class="page" id="p7"><span class="pno">p. 9</span>
+<h2>Phase 7 · Multi-agent team</h2>
+<p>One agent doing everything = long prompt, no checks. So → a <span class="hl">team, like a company</span>.</p>
+<svg class="dia" viewBox="0 0 760 250" role="img" aria-label="Supervisor in the middle connected to planner, safety, execute, vision and report">
+<g class="k"><circle cx="380" cy="125" r="58"/>
+<rect x="30" y="20" width="150" height="50" rx="12"/><rect x="580" y="20" width="150" height="50" rx="12"/><rect x="30" y="180" width="150" height="50" rx="12"/><rect x="565" y="180" width="185" height="50" rx="12" class="gk"/><rect x="305" y="205" width="150" height="40" rx="12"/>
+<path d="M180 45 L325 105" marker-start="url(#ar)" marker-end="url(#ar)"/><path d="M580 45 L435 105" marker-start="url(#ar)" marker-end="url(#ar)"/><path d="M180 205 L325 148" marker-start="url(#ar)" marker-end="url(#ar)"/><path d="M580 205 L435 148" marker-start="url(#ar)" marker-end="url(#ar)" class="gk"/><line x1="380" y1="183" x2="380" y2="203" marker-end="url(#ar)"/></g>
+<text x="335" y="132">Supervisor</text><text x="60" y="52">🗺️ planner</text><text x="608" y="52">🛡️ safety</text><text x="62" y="212">👁️ vision</text><text x="580" y="212" class="gt">⚙️ execute (code)</text><text x="345" y="232">📄 report</text></svg>
+<h3>5 safety ideas</h3>
+<ol><li><b>Separation of duties</b>: planner ≠ approver ≠ executor</li>
+<li><b>Least privilege</b>: each agent only its own tools (🚫 blocked otherwise)</li>
+<li><b>Execute = plain code</b>, runs only if <code>safety.approved == True</code></li>
+<li><b>Fail-safe</b>: unclear safety answer → rejected; bad supervisor JSON → fixed safe order</li>
+<li><b>Round limit</b> (7) for the whole team</li></ol>
+<p>Agents talk through a <b>shared whiteboard</b> (state) + a <code>log</code> of who told whom what = agent-to-agent communication.</p>
+<p class="red">Trade-off: more agents = more LLM calls + slower. Use only when roles really differ.</p>
+</section>
+
+<!-- PHASE 8 -->
+<section class="page" id="p8"><span class="pno">p. 10</span>
+<h2>Phase 8 · Human approval + API</h2>
+<svg class="dia" viewBox="0 0 760 130" role="img" aria-label="Team runs, pauses at execute, human approves, team resumes and creates mission">
+<g class="k"><rect x="10" y="40" width="130" height="50" rx="12"/><rect x="190" y="40" width="130" height="50" rx="12"/><rect x="370" y="30" width="140" height="70" rx="12" class="rk"/><rect x="560" y="40" width="180" height="50" rx="12" class="gk"/>
+<line x1="140" y1="65" x2="188" y2="65" marker-end="url(#ar)"/><line x1="320" y1="65" x2="368" y2="65" marker-end="url(#ar)"/><line x1="510" y1="65" x2="558" y2="65" marker-end="url(#ar)" class="gk"/></g>
+<text x="30" y="72">planner</text><text x="215" y="72">safety ✓</text><text x="385" y="60" class="rt">⏸️ interrupt()</text><text x="385" y="88" class="rt">human: OK?</text><text x="575" y="72" class="gt">▶️ create mission</text></svg>
+<ul><li><code>interrupt()</code> pauses + saves state (needs a <b>checkpointer</b>); <code>Command(resume=answer)</code> continues</li>
+<li><span class="hl">Side effects only AFTER approval</span> → no drone moves before "yes"</li></ul>
+<table class="nt"><tr><th>FastAPI endpoint</th><th>does</th></tr>
+<tr><td><code>GET /health</code></td><td>is it alive?</td></tr>
+<tr><td><code>POST /missions</code></td><td>start job → pauses, returns <code>job_id</code></td></tr>
+<tr><td><code>POST /missions/{id}/approval</code></td><td>approve / reject → resumes</td></tr>
+<tr><td><code>GET /missions/history</code></td><td>mission log</td></tr></table>
+<p>Errors: <b>400</b> bad input · <b>404</b> unknown job · <b>409</b> not waiting · <b>500</b> our crash.</p>
+<p class="say">"Prod: Postgres checkpointer, background workers, Docker, AWS/GCP, auth so only real operators approve."</p>
+</section>
+
+<!-- BUGS -->
+<section class="page" id="bugs"><span class="pno">p. 11</span>
+<h2>Bugs we hit = interview stories</h2>
+<table class="nt stack"><tr><th>bug</th><th>cause</th><th>fix / lesson</th></tr>
+<tr><td>400 on 2nd tool call</td><td>rebuilt LLM message by hand → lost Gemini <b>thought signature</b></td><td>send back the message exactly (<code>safe_dump</code>)</td></tr>
+<tr><td>429 rate limit</td><td>free tier: few calls/min</td><td>throttle + backoff, retry only 429/5xx</td></tr>
+<tr><td>"exceeded quota"</td><td>daily limit per model</td><td>switch model (flash-lite) / new project key</td></tr>
+<tr><td>unsafe survey created</td><td>mixed search query, rule not retrieved</td><td>focused searches + policy as code + eval</td></tr>
+<tr><td>test passed wrongly</td><td>agent only planned, did nothing</td><td>nudge node + test behaviour, not just result</td></tr>
+<tr><td><code>KeyError: turn_start</code></td><td>node type hint filtered state</td><td>wrapper node without old hint</td></tr>
+<tr><td>SyntaxError</td><td>copy-paste split a long line</td><td>short lines, <code>%run -i file.py</code></td></tr>
+<tr><td>FastAPI ImportError</td><td>old <code>typing_extensions</code></td><td>upgrade + <b>restart kernel</b> (no reload hacks)</td></tr>
+<tr><td><code>Omit</code> not JSON</td><td>new openai version put placeholders in messages</td><td>clean them; <b>pin versions</b></td></tr></table>
+<p class="red">Telling ONE of these stories well shows you can debug real systems, not just follow tutorials.</p>
+</section>
+
+<!-- CHEAT SHEET -->
+<section class="page" id="cheat"><span class="pno">p. 12</span>
+<h2>Interview cheat sheet</h2>
+<table class="nt stack"><tr><th>JD line</th><th>where I built it</th></tr>
+<tr><td>Multi-agent, agent-to-agent communication</td><td>Phase 7 supervisor team + log</td></tr>
+<tr><td>RAG + persistent memory</td><td>Phase 4 Chroma + Phase 5 SQLite/checkpointer</td></tr>
+<tr><td>VLM for aerial imagery</td><td>Phase 6 vision agent</td></tr>
+<tr><td>Agents run Python / APIs</td><td>Phase 1–2 tools + loop</td></tr>
+<tr><td>Observability (LangSmith)</td><td>Phase 3 tracing</td></tr>
+<tr><td>Human-in-the-loop, fallbacks</td><td>Phase 7 fail-safe + Phase 8 interrupt</td></tr>
+<tr><td>Production code</td><td>Phase 8 FastAPI, core module, tests</td></tr></table>
+<h3>Quick answers</h3>
+<ul><li class="star"><b>Agent?</b> LLM + tools + loop until goal done.</li>
+<li class="star"><b>Why LangGraph?</b> explicit state, routing, checkpoints, human pause.</li>
+<li class="star"><b>Stop infinite loops?</b> MAX_STEPS, round limit, clear stop rule.</li>
+<li class="star"><b>Hallucination?</b> ground with tools + RAG, cite sources, validate output.</li>
+<li class="star"><b>Safety?</b> guardrails in code, least privilege, human approval, fail-safe defaults.</li>
+<li class="star"><b>Evaluate?</b> goal → expected result <i>and</i> expected tool calls.</li>
+<li class="star"><b>Cost/speed?</b> small model for steps, big model for hard planning (model routing), caching.</li></ul>
+</section>
+
+<!-- PLAN -->
+<section class="page" id="plan"><span class="pno">p. 13</span>
+<h2>Hackathon day game plan</h2>
+<svg class="dia" viewBox="0 0 760 120" role="img" aria-label="Timeline: understand, design, MVP, safety and tests, demo">
+<g class="k"><line x1="20" y1="60" x2="740" y2="60" marker-end="url(#ar)"/><circle cx="60" cy="60" r="8"/><circle cx="200" cy="60" r="8"/><circle cx="380" cy="60" r="8"/><circle cx="560" cy="60" r="8"/><circle cx="690" cy="60" r="8" class="rk"/></g>
+<text x="20" y="40">10%</text><text x="165" y="40">15%</text><text x="345" y="40">45%</text><text x="525" y="40">20%</text><text x="665" y="40" class="rt">10%</text>
+<text x="20" y="95">understand</text><text x="165" y="95">design</text><text x="350" y="95">build MVP</text><text x="515" y="95">safety+tests</text><text x="650" y="95" class="rt">demo</text></svg>
+<ol><li><b>Understand</b>: write the goal in 1 line. Who is the user? What action must the AI take?</li>
+<li><b>Design</b>: draw boxes: which tools? RAG needed? one agent or a team? where is the human approval?</li>
+<li><b>Build MVP</b>: <code>%run -i skyops_core.py</code>, reuse pieces, add only new tools + prompts. Make it work end-to-end first.</li>
+<li><b>Safety + tests</b>: guardrail in action tools, 3 eval goals (one must be refused).</li>
+<li><b>Demo</b>: graph picture, one happy run, one refused run, one bug story.</li></ol>
+<div class="box g"><span class="tag grn">Golden rules</span><br>Working simple &gt; broken fancy · one agent first, team only if needed · save quota (one goal at a time) · keep a backup model · short code lines · explain <i>why</i> for every choice.</div>
+<p style="font-family:Caveat;font-size:30px;text-align:right;margin-top:16px" class="red">All the best, Prashanth! ✈️</p>
+</section>
+</body>
+</html>
